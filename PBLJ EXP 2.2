@@ -1,0 +1,165 @@
+import java.io.*;
+import java.util.*;
+import java.util.stream.*;
+
+// Part B: Student class for Serialization
+class Student implements Serializable {
+    private static final long serialVersionUID = 1L;
+    int studentID;
+    String name;
+    double grade;
+
+    Student(int studentID, String name, double grade) {
+        this.studentID = studentID;
+        this.name = name;
+        this.grade = grade;
+    }
+
+    @Override
+    public String toString() {
+        return "StudentID: " + studentID + ", Name: " + name + ", Grade: " + grade;
+    }
+}
+
+// Part C: Employee class for Management System
+class Employee implements Serializable {
+    private static final long serialVersionUID = 1L;
+    String name;
+    int id;
+    String designation;
+    double salary;
+
+    Employee(String name, int id, String designation, double salary) {
+        this.name = name;
+        this.id = id;
+        this.designation = designation;
+        this.salary = salary;
+    }
+
+    @Override
+    public String toString() {
+        return "ID: " + id + ", Name: " + name + ", Designation: " + designation + ", Salary: " + salary;
+    }
+}
+
+// Custom ObjectOutputStream to append Employee objects
+class AppendableObjectOutputStream extends ObjectOutputStream {
+    AppendableObjectOutputStream(OutputStream out) throws IOException { super(out); }
+    @Override
+    protected void writeStreamHeader() throws IOException {
+        File file = new File(EmployeeManagement.FILE_NAME);
+        if (file.length() == 0) super.writeStreamHeader();
+        else reset();
+    }
+}
+
+// Main class combining all parts
+public class NimbusAssignment {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        while (true) {
+            System.out.println("\n--- Nimbus Assignment Menu ---");
+            System.out.println("1. Sum of Integers (Autoboxing/Unboxing)");
+            System.out.println("2. Serialize & Deserialize Student");
+            System.out.println("3. Employee Management System");
+            System.out.println("4. Exit");
+            System.out.print("Enter choice: ");
+            int choice = sc.nextInt();
+            sc.nextLine();
+
+            switch (choice) {
+                case 1:
+                    sumOfIntegers(sc);
+                    break;
+                case 2:
+                    studentSerializationDemo();
+                    break;
+                case 3:
+                    EmployeeManagement.run(sc);
+                    break;
+                case 4:
+                    System.out.println("Exiting program.");
+                    sc.close();
+                    System.exit(0);
+                default:
+                    System.out.println("Invalid choice!");
+            }
+        }
+    }
+
+    // Part A: Sum of integers using Autoboxing/Unboxing
+    static void sumOfIntegers(Scanner sc) {
+        System.out.println("Enter integers separated by space:");
+        String[] inputs = sc.nextLine().split("\\s+");
+        ArrayList<Integer> numbers = new ArrayList<>();
+        for (String s : inputs) {
+            try { numbers.add(Integer.parseInt(s)); } 
+            catch (NumberFormatException e) { System.out.println("Invalid input: " + s); }
+        }
+        int sum = 0;
+        for (Integer n : numbers) sum += n; // Unboxing
+        System.out.println("Sum: " + sum);
+    }
+
+    // Part B: Serialization/Deserialization of Student
+    static void studentSerializationDemo() {
+        Student student = new Student(101, "Prachi Jindal", 9.5);
+        try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream("student.ser"))) {
+            oos.writeObject(student);
+            System.out.println("Student serialized.");
+        } catch (IOException e) { e.printStackTrace(); }
+
+        try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream("student.ser"))) {
+            Student s = (Student) ois.readObject();
+            System.out.println("Deserialized Student: " + s);
+        } catch (IOException | ClassNotFoundException e) { e.printStackTrace(); }
+    }
+}
+
+// Part C: Employee Management System
+class EmployeeManagement {
+    static final String FILE_NAME = "employees.ser";
+
+    static void run(Scanner sc) {
+        while (true) {
+            System.out.println("\n--- Employee Management ---");
+            System.out.println("1. Add Employee");
+            System.out.println("2. Display All Employees");
+            System.out.println("3. Back to Main Menu");
+            System.out.print("Enter choice: ");
+            int ch = sc.nextInt();
+            sc.nextLine();
+
+            switch (ch) {
+                case 1: addEmployee(sc); break;
+                case 2: displayEmployees(); break;
+                case 3: return;
+                default: System.out.println("Invalid choice!");
+            }
+        }
+    }
+
+    static void addEmployee(Scanner sc) {
+        System.out.print("Enter ID: "); int id = sc.nextInt(); sc.nextLine();
+        System.out.print("Enter Name: "); String name = sc.nextLine();
+        System.out.print("Enter Designation: "); String desig = sc.nextLine();
+        System.out.print("Enter Salary: "); double sal = sc.nextDouble(); sc.nextLine();
+
+        Employee emp = new Employee(name, id, desig, sal);
+        try (ObjectOutputStream oos = new AppendableObjectOutputStream(new FileOutputStream(FILE_NAME, true))) {
+            oos.writeObject(emp);
+            System.out.println("Employee added.");
+        } catch (IOException e) { e.printStackTrace(); }
+    }
+
+    static void displayEmployees() {
+        try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(FILE_NAME))) {
+            System.out.println("\n--- Employee Records ---");
+            while (true) {
+                Employee emp = (Employee) ois.readObject();
+                System.out.println(emp);
+            }
+        } catch (EOFException e) { /* End of file */ }
+        catch (IOException | ClassNotFoundException e) { System.out.println("No records found."); }
+    }
+}
